@@ -37,3 +37,19 @@
   - **Investigation**:
     - [ ] [#89](https://github.com/TarasMazepa/monolib/pull/89) [2026-07-23] *Feature/rich text* — inspect diff/comments, distill into a ToLook entry in `tolooks.md`, and close PR once captured.
     - [ ] [#73](https://github.com/TarasMazepa/monolib/pull/73) [2026-04-20] *feat: Add Custom Rich Text Prototype* — inspect diff/comments, distill into a ToLook entry in `tolooks.md`, and close PR once captured.
+
+- [ ] **3. Custom Rich Text Editor with Inline Widgets**
+  - **Idea**: Build a Flutter rich text editor in `monolib-flutter` whose text can carry inline widgets (buttons, images, mentions) that move with the text and survive editing, IME input, and export to formats like Markdown.
+  - **Context**: Originated from PR [#73](https://github.com/TarasMazepa/monolib/pull/73) (branch `feature/rich-text-prototype-12353613085402940549`), an auto-generated first-step prototype that was left open and stale after the work moved on. Related PR [#89](https://github.com/TarasMazepa/monolib/pull/89) (branch `feature/rich-text`) continues the same goal with a different rendering approach (live widgets overlaid in a `Stack` at boxes reported by a custom `RenderBox`, plus an example app) and should be read alongside it.
+  - **Investigation**:
+    - *Approach Tried*: Widgets were encoded in-band in a single raw string as a "Zalgo" grapheme cluster (base `a` + a combining mark from U+0300–U+036F whose offset is the widget ID), swapped for `￼` before laying out with a plain `TextPainter` in a `LeafRenderObjectWidget`, with a hand-written `TextInputClient` and caret.
+    - *Know-How*:
+      - In-band encoding with real Unicode collides with real text: `a` + U+0300 is just "à", so user input can turn into widgets (and the reverse), and the ID space is capped at 112.
+      - Three coordinate spaces exist — data string, render string, and the IME's editing value — and each widget is 2 code units in data but 1 in render, so offsets drift after the first widget. The prototype stubbed this mapping as 1:1, which is the hard part left unsolved.
+      - The raw data string was sent to the platform IME, and `updateEditingValue` replaced the whole document with whatever came back; a backspace can delete only the combining mark and silently turn a widget back into `a`.
+      - `￼` in a plain `TextSpan` reserves only glyph width; real widget sizing needs `PlaceholderSpan`/`WidgetSpan` dimensions, and a leaf render object cannot host child widgets — which is why #89 moved to a `Stack` overlay (at the cost of a one-frame lag via a post-frame `setState`).
+    - *Direction*: Keep widgets out-of-band: a structured document model (text runs + widget nodes, or text plus a side table keyed by single Private Use Area code units for a 1:1 offset mapping), render via `WidgetSpan`/`PlaceholderSpan` so Flutter sizes and positions children, and expose only plain text (one placeholder char per widget) to the IME. Before building a custom `RenderBox`, check whether `EditableText` with a custom `TextEditingController.buildTextSpan` is enough.
+    - [ ] Is a custom render engine actually needed, or does `EditableText` + `WidgetSpan` cover cursor, selection, and IME needs?
+    - [ ] What is the document model (string + side table vs. node tree), and how is it serialized/round-tripped to Markdown?
+    - [ ] How should deleting/selecting across a widget behave (atomic unit, undo/redo)?
+    - [ ] Reconcile with #89: decide which prototype, if either, is the base for the next attempt.
