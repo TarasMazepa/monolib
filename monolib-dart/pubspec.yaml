@@ -1,6 +1,6 @@
 name: monolib_dart
 description: A collection of general-purpose libraries for Dart projects
-version: 0.1.4
+version: 0.1.5
 repository: https://github.com/TarasMazepa/monolib
 
 environment:

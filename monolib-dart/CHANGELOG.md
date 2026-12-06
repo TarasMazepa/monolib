@@ -1,3 +1,7 @@
+## 0.1.5
+
+- Adds optional `start` and `end` range parameters to `OnList.toMappedList` and `OnList.toIndexedMappedList`, validated via `RangeError.checkValidRange` without allocating an intermediate sublist.
+
 ## 0.1.4
 
 - Adds `CausalException` (and `CausalException.throwNew`) for wrapping an error with a `message` and optional `cause`, `causeStackTrace`, and `suppressed` errors list.
