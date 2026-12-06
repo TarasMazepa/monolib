@@ -39,11 +39,16 @@ extension OnList<T> on List<T> {
     }
   }
 
-  /// Eagerly maps each element of this list using [mapper] and returns a new
-  /// [List].
+  /// Eagerly maps elements of this list in the range `[start, end)` using
+  /// [mapper] and returns a new [List].
   ///
-  /// Pre-allocates the result list to [length] via [List.generate]. Whether the
-  /// returned list is growable is controlled by [growable].
+  /// Defaults to the entire list (`start = 0`, `end = null` meaning [length]).
+  /// Range bounds are validated with [RangeError.checkValidRange], matching
+  /// [List.sublist] semantics without allocating an intermediate list copy.
+  ///
+  /// Pre-allocates the result list to `effectiveEnd - start` via
+  /// [List.generate]. Whether the returned list is growable is controlled by
+  /// [growable].
   ///
   /// Example:
   /// ```dart
@@ -52,26 +57,53 @@ extension OnList<T> on List<T> {
   ///   growable: false,
   /// );
   /// ```
-  List<E> toMappedList<E>(E Function(T) mapper, {bool growable = true}) =>
-      List.generate(length, (i) => mapper(this[i]), growable: growable);
+  List<E> toMappedList<E>(
+    E Function(T) mapper, {
+    int start = 0,
+    int? end,
+    bool growable = true,
+  }) {
+    final effectiveEnd = RangeError.checkValidRange(start, end, length);
+    return List.generate(
+      effectiveEnd - start,
+      (i) => mapper(this[start + i]),
+      growable: growable,
+    );
+  }
 
-  /// Eagerly maps each element and its index using [mapper] and returns a new
-  /// [List].
+  /// Eagerly maps elements and their original indices in the range
+  /// `[start, end)` using [mapper] and returns a new [List].
   ///
-  /// Pre-allocates the result list to [length] via [List.generate]. Whether the
-  /// returned list is growable is controlled by [growable].
+  /// Defaults to the entire list (`start = 0`, `end = null` meaning [length]).
+  /// Range bounds are validated with [RangeError.checkValidRange], matching
+  /// [List.sublist] semantics without allocating an intermediate list copy.
+  /// [mapper] receives each element along with its original index in this list
+  /// (`start + i`).
+  ///
+  /// Pre-allocates the result list to `effectiveEnd - start` via
+  /// [List.generate]. Whether the returned list is growable is controlled by
+  /// [growable].
   ///
   /// Example:
   /// ```dart
-  /// final labels = ['a', 'b'].toIndexedMappedList(
+  /// final labels = ['a', 'b', 'c'].toIndexedMappedList(
   ///   (item, index) => '$index: $item',
-  /// ); // ['0: a', '1: b']
+  ///   start: 1,
+  /// ); // ['1: b', '2: c']
   /// ```
   List<E> toIndexedMappedList<E>(
     E Function(T, int index) mapper, {
+    int start = 0,
+    int? end,
     bool growable = true,
-  }) =>
-      List.generate(length, (i) => mapper(this[i], i), growable: growable);
+  }) {
+    final effectiveEnd = RangeError.checkValidRange(start, end, length);
+    return List.generate(
+      effectiveEnd - start,
+      (i) => mapper(this[start + i], start + i),
+      growable: growable,
+    );
+  }
 
   /// Inserts [element] into this sorted list while preserving its sorted order,
   /// and returns the insertion index.
