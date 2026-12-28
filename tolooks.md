@@ -53,3 +53,13 @@
     - [ ] What is the document model (string + side table vs. node tree), and how is it serialized/round-tripped to Markdown?
     - [ ] How should deleting/selecting across a widget behave (atomic unit, undo/redo)?
     - [ ] Reconcile with #89: decide which prototype, if either, is the base for the next attempt.
+
+- [ ] **4. Dart Scripting Tier (`dax-sh`-Style Shell Helper + Single-File Runner)**
+  - **Tags**: scripting, dart, cli
+  - **Idea**: Make Dart usable for the single-file scripting tier now covered by Bun + `dax-sh`: a small process/shell helper in `monolib-dart` plus a launcher that resolves `package:` imports for a script with no `pubspec.yaml` next to it.
+  - **Context**: Motivation: scripts written in Dart from the start need no TypeScript-to-Dart rewrite when they harden, can be merged into bigger tools, and can be compiled, which consolidates scattered Dart code. Measured 2026-12-27 on Dart 3.14.2 / Bun 1.4.5 (macOS arm64). `#!/usr/bin/env dart` runs a `.dart` file directly with no custom shebang, from any directory. A script using only `dart:` libraries needs nothing else. A `package:` import fails unless a `.dart_tool/package_config.json` exists in the script's directory or any ancestor, or is passed with `#!/usr/bin/env -S dart --packages=<absolute path>`. Startup is about 0.26 s for a hello-world against about 0.05 s for Bun + `dax-sh`. Dart has no tagged templates, so the injection-safe form is an argv list (`$(['git', 'commit', '-m', message])`, with collection `if` and spread); `$` is a valid identifier. Starting material: `ExternalCommand` and `ExtendedProcessResult` in `~/stax/cli/lib/external_command/`, which are tied to stax's `Context`.
+  - **Investigation**:
+    - [ ] Compare against existing pub packages (`cli_script`, `dcli`, `process_run`) before writing a helper.
+    - [ ] Design the helper API: argv list in, `.text()` / `.lines()` / `.json()` / `.noThrow()` / `.cwd()` / `.env()` out, inherited TTY by default, piping between commands.
+    - [ ] Choose dependency resolution: ancestor `package_config.json`, or a launcher that reads inline dependency comments, caches a resolved config keyed by their hash, and runs `dart --packages=`.
+    - [ ] Measure startup with real imports, and whether a cached kernel snapshot or AOT build closes the gap to Bun.
